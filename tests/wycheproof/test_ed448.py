@@ -533,6 +533,5 @@ class TestWhycheproofEd448(TestCase):
     def test_ed448(
         self, pk: bytes, msg: bytes, sig: bytes, expected: bool
     ):
-
         result = verify_ed448(sig, msg, pk)
         self.assertEqual(result, expected)

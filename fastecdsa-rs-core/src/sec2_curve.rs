@@ -98,12 +98,20 @@ pub trait Sec2Curve: Sized + 'static {
         let q_table = lookup_table(&q, 5);
         let p = interleaved(&[(&u1_naf, g_table), (&u2_naf, &q_table)]);
 
+        if p.is_point_at_infinity() {
+            return false;
+        }
+
         let rp = Field::<Self>::from(r_bytes);
+        if rp >= Self::P {
+            return false;
+        }
+
         let n = Field::<Self>::from(Self::Order::mod_bytes().as_slice());
 
         if p.x == rp * p.z {
             true
-        } else if rp + n < Self::P {
+        } else if rp < Self::P - n {
             p.x == (rp + n) * p.z
         } else {
             false

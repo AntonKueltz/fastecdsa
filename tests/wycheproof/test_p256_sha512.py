@@ -1,11 +1,12 @@
 from hashlib import sha512
 from unittest import TestCase
 
+from fastecdsa.encoding.asn1 import ASN1EncodingError
 from parameterized import parameterized
 
 from fastecdsa.curve import P256
-from fastecdsa.ecdsa import verify
-from fastecdsa.encoding.der import DEREncoder
+from fastecdsa.ecdsa import EcdsaError, verify
+from fastecdsa.encoding.der import DEREncoder, InvalidDerSignature
 from fastecdsa.encoding.sec1 import SEC1Encoder
 
 
@@ -3901,6 +3902,7 @@ class TestWhycheproofP256Sha512(TestCase):
         try:
             signature = DEREncoder.decode_signature(sig)
             result = verify(signature, msg, public_key, P256, sha512)
-            self.assertEqual(result, expected, name)
-        except Exception:
-            self.assertFalse(expected, name)
+        except (ASN1EncodingError, InvalidDerSignature, EcdsaError):
+            result = False
+        
+        self.assertEqual(result, expected, name)

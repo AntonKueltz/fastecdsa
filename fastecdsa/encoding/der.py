@@ -1,5 +1,3 @@
-from typing import Tuple
-
 from . import SigEncoder
 from .asn1 import (
     ASN1EncodingError,
@@ -42,7 +40,7 @@ class DEREncoder(SigEncoder):
         return asn1_structure(SEQUENCE, r_asn1 + s_asn1)
 
     @staticmethod
-    def decode_signature(binary_data: bytes) -> Tuple[int, int]:
+    def decode_signature(binary_data: bytes) -> tuple[int, int]:
         """Decode an EC signature from serialized DER format as described in
         https://tools.ietf.org/html/rfc2459 (section 7.2.2) and as detailed by
         bip-0066
@@ -54,12 +52,15 @@ class DEREncoder(SigEncoder):
         """
 
         def _validate_int_bytes(data: bytes) -> None:
+            if not data:
+                raise InvalidDerSignature("Signature contains an empty value")
+
             # check for negative values, indicated by leading 1 bit
             if data[0] & 0x80:
                 raise InvalidDerSignature("Signature contains a negative value")
 
             # check for leading 0x00s that aren't there to disambiguate possible negative values
-            if data[0] == 0x00 and not data[1] & 0x80:
+            if data[0] == 0x00 and len(data) > 1 and not data[1] & 0x80:
                 raise InvalidDerSignature("Invalid leading 0x00 byte in ASN.1 integer")
 
         # overarching structure must be a sequence
@@ -67,7 +68,7 @@ class DEREncoder(SigEncoder):
             raise InvalidDerSignature("First byte should be ASN.1 SEQUENCE")
 
         try:
-            seqlen, sequence, leftover = parse_asn1_length(binary_data[1:])
+            seqlen, sequence, leftover = parse_asn1_length(binary_data[1:], strict=True)
         except ASN1EncodingError as asn1_error:
             raise InvalidDerSignature(asn1_error)
 
@@ -78,10 +79,13 @@ class DEREncoder(SigEncoder):
             )
 
         try:
-            rlen, r, sdata = parse_asn1_int(sequence)
-            slen, s, _ = parse_asn1_int(sdata)
+            _, r, sdata = parse_asn1_int(sequence, strict=True)
+            _, s, leftover = parse_asn1_int(sdata, strict=True)
         except ASN1EncodingError as asn1_error:
             raise InvalidDerSignature(asn1_error)
+
+        if leftover:
+            raise InvalidDerSignature(f"Leftover bytes remain after parsing r and s")
 
         _validate_int_bytes(r)
         _validate_int_bytes(s)

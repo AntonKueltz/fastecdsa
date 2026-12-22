@@ -80,6 +80,12 @@ def verify(
     """
     r, s = sig
 
+    # TODO - do input validation in the rust layer
+    if r <= 0 or r >= curve.q:
+        raise EcdsaError("r must be greater than 0 and less than curve order")
+    if s <= 0 or s >= curve.q:
+        raise EcdsaError("s must be greater than 0 and less than curve order")
+
     hashed, hash_size = _hash(msg, hashfunc, prehashed)
     field_size = (curve.q.bit_length() + 7) >> 3
     z = int.from_bytes(hashed, "big")

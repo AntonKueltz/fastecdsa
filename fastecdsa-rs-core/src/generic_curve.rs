@@ -237,8 +237,13 @@ impl GenericCurve {
             &q,
             &u1.retrieve().to_le_bytes(),
             &u2.retrieve().to_le_bytes(),
-        )
-        .normalize();
+        );
+
+        if p.z == self.zero_monty {
+            return false;
+        }
+
+        let p = p.normalize();
         let xq = &BoxedMontyForm::new(p.x.retrieve(), &self.scalar_params);
 
         xq == r

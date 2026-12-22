@@ -1,9 +1,8 @@
-from struct import pack, unpack
-from typing import Tuple
+from struct import pack
 
 from ..curve import Curve
 from ..point import Point
-from .util import int_bytelen, int_to_bytes
+from .util import bytes_to_int, int_bytelen, int_to_bytes
 
 INTEGER = b"\x02"
 BIT_STRING = b"\x03"
@@ -80,7 +79,7 @@ def asn1_public_key(Q: Point) -> bytes:
     return asn1_structure(BIT_STRING, key_bytes)
 
 
-def parse_asn1_length(data: bytes) -> Tuple[int, bytes, bytes]:
+def parse_asn1_length(data: bytes, strict: bool = False) -> tuple[int, bytes, bytes]:
     """
     Parse an ASN.1 encoded structure.
 
@@ -91,29 +90,30 @@ def parse_asn1_length(data: bytes) -> Tuple[int, bytes, bytes]:
         (int, bytes, bytes): A tuple of the integer length in bytes, the byte representation of the integer,
                              and the remaining bytes after the integer bytes in the sequence
     """
-    (initial_byte,) = unpack("=B", data[:1])
+    initial_byte = bytes_to_int(data[:1])
     data = data[1:]
 
     if not (initial_byte & 0x80):
         length = initial_byte
     else:
         count = initial_byte & 0x7F
-        fmt = {1: "=B", 2: "=H", 3: "=L", 4: "=L", 5: "=Q", 6: "=Q", 7: "=Q", 8: "=Q"}
-        zero_padding = b"\x00" * ((1 << (count.bit_length() - 1)) - count)
 
-        (length,) = unpack(fmt[count], zero_padding + data[:count])
+        if strict and data and data[0] == 0x00:
+            raise ASN1EncodingError("Strict parsing enabled, leading 0 bytes are not allowed")
+        
+        length = bytes_to_int(data[:count])
+        if length < 128:
+            raise ASN1EncodingError("Long form encoding used for a length less than 128")
+
         data = data[count:]
 
     if length > len(data):
-        raise ASN1EncodingError(
-            f"Parsed length of ASN.1 structure to be {length} bytes but only {len(data)} bytes"
-            f"remain in the provided data"
-        )
+        raise ASN1EncodingError("Parsed length exceeds number of remaining bytes in data")
 
     return length, data[:length], data[length:]
 
 
-def parse_asn1_int(data: bytes) -> Tuple[int, bytes, bytes]:
+def parse_asn1_int(data: bytes, strict: bool = False) -> tuple[int, bytes, bytes]:
     """
     Parse an ASN.1 encoded integer.
 
@@ -132,7 +132,7 @@ def parse_asn1_int(data: bytes) -> Tuple[int, bytes, bytes]:
     if data[0] != ord(INTEGER):
         raise ASN1EncodingError("Value should be a ASN.1 INTEGER")
 
-    length, data, remaining = parse_asn1_length(data[1:])
+    length, data, remaining = parse_asn1_length(data[1:], strict)
 
     # integer length should match length indicated
     if length != len(data):

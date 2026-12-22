@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.0.1]
+
+### Fixed
+- Bug in whycheproof tests that masked test failures
+- Bug where point of infinity is computed during verification
+- Bug in verification where curve order `q` is larger than field order `p` and `r == p.x mod p` but `r != p.x mod q`
+- Bug in verification where curve order `q` was added to `r` even when `q + r > p` (where `p` is the field order)
+- Bug in verification where bounds checks were not performed on `r` and `s`, causing parsing errors
+- Bug where non-canonical integer DER encodings are accepted
+- Bug where extended representations for lengths less than 128 is allowed in DER encodings
+- Bug in parsing DER encoded lengths
+- Bug where leftover bytes in a DER signature encoding were allowed
+
 ## [4.0.0]
 
 ### Added

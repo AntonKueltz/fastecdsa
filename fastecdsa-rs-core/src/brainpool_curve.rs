@@ -91,6 +91,10 @@ pub trait BrainpoolCurve: Sized + 'static {
         let q_table = lookup_table(&q, 5);
         let p = interleaved(&[(&u1_naf, &g_table), (&u2_naf, &q_table)]).from_twist();
 
+        if p.is_point_at_infinity() {
+            return false;
+        }
+
         let rp = Self::CurveField::from_le_bytes(r_bytes);
         let n = Self::CurveField::from_le_bytes(Self::GroupField::mod_bytes().as_slice());
 
