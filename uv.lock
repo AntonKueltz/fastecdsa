@@ -852,7 +852,7 @@ wheels = [
 
 [[package]]
 name = "fastecdsa"
-version = "4.0.1a0"
+version = "4.0.1a1"
 source = { editable = "." }
 
 [package.dev-dependencies]
