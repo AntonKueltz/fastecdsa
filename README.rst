@@ -535,6 +535,7 @@ Thanks to those below for contributing improvements:
 - akaIDIOT
 - Peter-Bergman
 - DimitriPapadopoulos
+- hikaru0706
 
 Much of this work is based upon the following articles, research and standards:
 

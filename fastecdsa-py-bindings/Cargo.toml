@@ -16,4 +16,4 @@ crate-type = ["cdylib"]
 fastecdsa-rs-core = { path = "../fastecdsa-rs-core" }
 crypto-bigint = { workspace = true }
 num-bigint = { workspace = true }
-pyo3 = { version = "0.29.0", features = ["extension-module", "num-bigint"] }
+pyo3 = { version = "0.29.3", features = ["extension-module", "num-bigint"] }
