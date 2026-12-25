@@ -111,7 +111,7 @@ pub trait Sec2Curve: Sized + 'static {
 
         if p.x == rp * p.z {
             true
-        } else if rp < Self::P - n {
+        } else if n < Self::P && rp < Self::P - n {
             p.x == (rp + n) * p.z
         } else {
             false
